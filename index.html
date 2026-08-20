@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Occupancy Tracking - Adaro Menara Karya</title>
+    <title>Occupancy Tracking - Adaro Menara Karya (Online Cloud)</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Inter -->
@@ -37,10 +37,15 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
             <div class="flex items-center space-x-3">
                 <div class="bg-adaroGreen-600 p-2.5 rounded-xl shadow-lg flex items-center justify-center">
-                    <i class="fa-solid fa-building-user text-white text-xl"></i>
+                    <i class="fa-solid fa-cloud-arrow-up text-white text-xl"></i>
                 </div>
                 <div>
-                    <h1 class="text-xl font-bold tracking-tight">Occupancy Tracking</h1>
+                    <div class="flex items-center space-x-2">
+                        <h1 class="text-xl font-bold tracking-tight">Occupancy Tracking</h1>
+                        <span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-semibold px-2 py-0.5 rounded-full flex items-center">
+                            <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse mr-1"></span> Online Cloud Sync
+                        </span>
+                    </div>
                     <p class="text-xs text-slate-400">Adaro Menara Karya - Space Management System</p>
                 </div>
             </div>
@@ -148,6 +153,18 @@
             </div>
         </div>
 
+        <!-- Floor specific quick add toolbar -->
+        <div id="floorActionBar" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 mb-6 flex flex-col sm:flex-row justify-between items-center gap-3 hidden">
+            <div class="flex items-center space-x-2 text-emerald-900 font-semibold text-sm">
+                <i class="fa-solid fa-building text-emerald-600"></i>
+                <span id="activeFloorTitle">Lantai 11</span>
+            </div>
+            <button onclick="openAddModalForCurrentFloor()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow transition flex items-center space-x-1.5">
+                <i class="fa-solid fa-plus"></i>
+                <span>Tambah Baris untuk Lantai Ini</span>
+            </button>
+        </div>
+
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
@@ -169,12 +186,10 @@
                     </tbody>
                 </table>
             </div>
-            <!-- Empty state -->
-            <div id="emptyState" class="hidden py-16 text-center">
-                <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
-                    <i class="fa-solid fa-folder-open"></i>
-                </div>
-                <p class="text-slate-500 font-medium">Tidak ada data workstation yang ditemukan.</p>
+            <!-- Empty state / Loading state -->
+            <div id="emptyState" class="py-16 text-center">
+                <div id="spinner" class="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+                <p id="emptyText" class="text-slate-500 font-medium">Memuat data dari Cloud Database...</p>
             </div>
         </div>
     </main>
@@ -260,15 +275,16 @@
             <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4 text-xl">
                 <i class="fa-solid fa-triangle-exclamation"></i>
             </div>
-            <h3 class="font-bold text-slate-800 text-lg mb-2">Hapus Semua Data?</h3>
-            <p class="text-xs text-slate-500 mb-6">Tindakan ini akan menghapus seluruh data workstation dari semua lantai secara permanen.</p>
+            <h3 class="font-bold text-slate-800 text-lg mb-2">Hapus Semua Data Cloud?</h3>
+            <p class="text-xs text-slate-500 mb-6">Tindakan ini akan menghapus seluruh data workstation online dari semua perangkat secara permanen.</p>
             <div class="flex space-x-3">
                 <button onclick="closeConfirmModal()" class="flex-1 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-xl transition">Batal</button>
-                <button onclick="executeDeleteAll()" class="flex-1 px-4 py-2.5 bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium rounded-xl transition shadow">Ya, Hapus</button>
+                <button onclick="executeDeleteAll()" class="flex-1 px-4 py-2.5 bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium rounded-xl transition shadow">Ya, Hapus Semua</button>
             </div>
         </div>
     </div>
 
+    <!-- Toast Notification -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center space-x-3">
         <div id="toastIcon" class="text-emerald-400">
             <i class="fa-solid fa-circle-check"></i>
@@ -276,32 +292,37 @@
         <span id="toastMessage" class="text-sm font-medium">Berhasil menyimpan data!</span>
     </div>
 
-    <script>
-        // Default initial data assigned to various floors
-        const defaultData = [
-            { id: 1, no: 1, floor: "Lantai 11", workstation: "CR1", identify: "Cubicle", status: "Occupied", name: "Ahmad Fauzi", company: "HRD", remarks: "" },
-            { id: 2, no: 2, floor: "Lantai 11", workstation: "CR2", identify: "Closed room", status: "Occupied", name: "Siti Rahma", company: "HRD", remarks: "" },
-            { id: 3, no: 3, floor: "Lantai 18", workstation: "CR3", identify: "Closed room", status: "Occupied", name: "Budi Santoso", company: "Finance", remarks: "" },
-            { id: 4, no: 4, floor: "Lantai 18", workstation: "CR4", identify: "Closed room", status: "Occupied", name: "Dewi Lestari", company: "Finance", remarks: "" },
-            { id: 5, no: 5, floor: "Lantai 22", workstation: "CR5", identify: "Closed room", status: "Occupied", name: "Rian Hidayat", company: "Engineering", remarks: "" },
-            { id: 6, no: 6, floor: "Lantai 22", workstation: "CR6", identify: "Closed room", status: "Occupied", name: "Fitri Handayani", company: "Engineering", remarks: "" },
-            { id: 7, no: 7, floor: "Lantai 23", workstation: "CR7", identify: "Closed room", status: "Occupied", name: "Eko Prasetyo", company: "Operation", remarks: "" },
-            { id: 8, no: 8, floor: "Lantai 23", workstation: "CR8", identify: "Closed room", status: "Occupied", name: "Maya Puspita", company: "Operation", remarks: "" },
-            { id: 9, no: 9, floor: "Lantai 27", workstation: "CR9", identify: "Cubicle", status: "Occupied", name: "Hendra Wijaya", company: "Corporate", remarks: "" },
-            { id: 10, no: 10, floor: "Lantai 27", workstation: "CR10", identify: "Closed room", status: "Vacant", name: "", company: "Corporate", remarks: "Tersedia untuk ekspansi" }
-        ];
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        let occupancyData = JSON.parse(localStorage.getItem('adaro_occupancy_data_v2')) || defaultData;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'adaro-occupancy-default';
+        const firebaseConfig = JSON.parse(__firebase_config);
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        let occupancyData = [];
         let currentSelectedFloor = 'Semua';
 
-        window.onload = function() {
-            filterData();
-        };
+        const defaultData = [
+            { id: "1", no: 1, floor: "Lantai 11", workstation: "CR1", identify: "Cubicle", status: "Occupied", name: "Ahmad Fauzi", company: "HRD", remarks: "" },
+            { id: "2", no: 2, floor: "Lantai 11", workstation: "CR2", identify: "Closed room", status: "Occupied", name: "Siti Rahma", company: "HRD", remarks: "" },
+            { id: "3", no: 3, floor: "Lantai 18", workstation: "CR3", identify: "Closed room", status: "Occupied", name: "Budi Santoso", company: "Finance", remarks: "" },
+            { id: "4", no: 4, floor: "Lantai 18", workstation: "CR4", identify: "Closed room", status: "Occupied", name: "Dewi Lestari", company: "Finance", remarks: "" },
+            { id: "5", no: 5, floor: "Lantai 22", workstation: "CR5", identify: "Closed room", status: "Occupied", name: "Rian Hidayat", company: "Engineering", remarks: "" },
+            { id: "6", no: 6, floor: "Lantai 22", workstation: "CR6", identify: "Closed room", status: "Occupied", name: "Fitri Handayani", company: "Engineering", remarks: "" },
+            { id: "7", no: 7, floor: "Lantai 23", workstation: "CR7", identify: "Closed room", status: "Occupied", name: "Eko Prasetyo", company: "Operation", remarks: "" },
+            { id: "8", no: 8, floor: "Lantai 23", workstation: "CR8", identify: "Closed room", status: "Occupied", name: "Maya Puspita", company: "Operation", remarks: "" },
+            { id: "9", no: 9, floor: "Lantai 27", workstation: "CR9", identify: "Cubicle", status: "Occupied", name: "Hendra Wijaya", company: "Corporate", remarks: "" },
+            { id: "10", no: 10, floor: "Lantai 27", workstation: "CR10", identify: "Closed room", status: "Vacant", name: "", company: "Corporate", remarks: "Tersedia untuk ekspansi" }
+        ];
 
-        function switchFloor(floor) {
+        window.switchFloor = function(floor) {
             currentSelectedFloor = floor;
             
-            // Update active tab styles
             document.querySelectorAll('.floor-tab').forEach(btn => {
                 btn.className = "floor-tab px-4 py-2 rounded-xl text-xs font-semibold transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap";
             });
@@ -310,27 +331,39 @@
                 activeBtn.className = "floor-tab px-4 py-2 rounded-xl text-xs font-semibold transition bg-adaroGreen-600 text-white shadow-sm whitespace-nowrap";
             }
 
-            // Sync dropdown filter
             document.getElementById('filterFloorSelect').value = floor;
+            
+            const floorActionBar = document.getElementById('floorActionBar');
+            if (floor !== 'Semua') {
+                floorActionBar.classList.remove('hidden');
+                document.getElementById('activeFloorTitle').innerText = `Kelola Workstation ${floor}`;
+            } else {
+                floorActionBar.classList.add('hidden');
+            }
+
             filterData();
         }
 
-        function onFloorDropdownChange() {
+        window.onFloorDropdownChange = function() {
             const val = document.getElementById('filterFloorSelect').value;
-            switchFloor(val);
+            window.switchFloor(val);
         }
 
-        function renderTable(data) {
+        window.renderTable = function(data) {
             const tbody = document.getElementById('tableBody');
             const emptyState = document.getElementById('emptyState');
             tbody.innerHTML = '';
 
             if (data.length === 0) {
                 emptyState.classList.remove('hidden');
+                document.getElementById('spinner').classList.add('hidden');
+                document.getElementById('emptyText').innerText = "Tidak ada data workstation yang ditemukan.";
                 return;
             } else {
                 emptyState.classList.add('hidden');
             }
+
+            data.sort((a, b) => a.no - b.no);
 
             data.forEach((item, index) => {
                 const tr = document.createElement('tr');
@@ -355,10 +388,10 @@
                     <td class="py-3 px-4 text-slate-500 text-xs">${item.remarks || '-'}</td>
                     <td class="py-3 px-4 text-center">
                         <div class="flex items-center justify-center space-x-2">
-                            <button onclick="openEditModal(${item.id})" class="p-1.5 text-slate-400 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 rounded-lg transition" title="Edit">
+                            <button onclick="openEditModal('${item.id}')" class="p-1.5 text-slate-400 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 rounded-lg transition" title="Edit">
                                 <i class="fa-solid fa-pen-to-square text-xs"></i>
                             </button>
-                            <button onclick="deleteItem(${item.id})" class="p-1.5 text-slate-400 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 rounded-lg transition" title="Hapus">
+                            <button onclick="deleteItem('${item.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 rounded-lg transition" title="Hapus">
                                 <i class="fa-solid fa-trash text-xs"></i>
                             </button>
                         </div>
@@ -368,7 +401,7 @@
             });
         }
 
-        function updateSummary(data) {
+        window.updateSummary = function(data) {
             const total = data.length;
             const occupied = data.filter(i => i.status === 'Occupied').length;
             const vacant = total - occupied;
@@ -380,7 +413,7 @@
             document.getElementById('statRate').innerText = rate + '%';
         }
 
-        function filterData() {
+        window.filterData = function() {
             const query = document.getElementById('searchInput').value.toLowerCase();
             const statusFilter = document.getElementById('filterStatus').value;
             const identifyFilter = document.getElementById('filterIdentify').value;
@@ -402,14 +435,14 @@
             updateSummary(filtered);
         }
 
-        function resetFilters() {
+        window.resetFilters = function() {
             document.getElementById('searchInput').value = '';
             document.getElementById('filterStatus').value = '';
             document.getElementById('filterIdentify').value = '';
             switchFloor('Semua');
         }
 
-        function openAddModal() {
+        window.openAddModal = function() {
             document.getElementById('modalTitle').innerText = "Tambah Workstation Baru";
             document.getElementById('itemId').value = "";
             document.getElementById('inputNo').value = occupancyData.length > 0 ? Math.max(...occupancyData.map(i => i.no)) + 1 : 1;
@@ -424,7 +457,17 @@
             document.getElementById('itemModal').classList.remove('hidden');
         }
 
-        function openEditModal(id) {
+        window.openAddModalForCurrentFloor = function() {
+            openAddModal();
+            if (currentSelectedFloor !== 'Semua') {
+                document.getElementById('inputFloor').value = currentSelectedFloor;
+                const floorItems = occupancyData.filter(i => i.floor === currentSelectedFloor);
+                const nextNo = floorItems.length > 0 ? Math.max(...floorItems.map(i => i.no)) + 1 : (occupancyData.length + 1);
+                document.getElementById('inputNo').value = nextNo;
+            }
+        }
+
+        window.openEditModal = function(id) {
             const item = occupancyData.find(i => i.id === id);
             if (!item) return;
 
@@ -442,15 +485,17 @@
             document.getElementById('itemModal').classList.remove('hidden');
         }
 
-        function closeModal() {
+        window.closeModal = function() {
             document.getElementById('itemModal').classList.add('hidden');
         }
 
-        function saveItem(event) {
+        window.saveItem = async function(event) {
             event.preventDefault();
             const id = document.getElementById('itemId').value;
+            const docId = id ? id : 'item_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+            
             const newItem = {
-                id: id ? parseInt(id) : Date.now(),
+                id: docId,
                 no: parseInt(document.getElementById('inputNo').value),
                 floor: document.getElementById('inputFloor').value,
                 workstation: document.getElementById('inputWorkstation').value,
@@ -461,48 +506,59 @@
                 remarks: document.getElementById('inputRemarks').value
             };
 
-            if (id) {
-                const index = occupancyData.findIndex(i => i.id === parseInt(id));
-                if (index !== -1) {
-                    occupancyData[index] = newItem;
+            const user = auth.currentUser;
+            if (!user) return;
+
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'workstations', docId), newItem);
+                closeModal();
+                showToast(id ? "Data workstation berhasil diperbarui di Cloud!" : "Workstation baru berhasil ditambahkan ke Cloud!");
+            } catch (error) {
+                console.error("Error saving document: ", error);
+                showToast("Gagal menyimpan ke Cloud.", "error");
+            }
+        }
+
+        window.deleteItem = async function(id) {
+            if (confirm("Apakah Anda yakin ingin menghapus data ini dari cloud?")) {
+                const user = auth.currentUser;
+                if (!user) return;
+
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'workstations', id));
+                    showToast("Data berhasil dihapus dari Cloud!", "success");
+                } catch (error) {
+                    console.error("Error deleting document: ", error);
+                    showToast("Gagal menghapus data.", "error");
                 }
-                showToast("Data workstation berhasil diperbarui!");
-            } else {
-                occupancyData.push(newItem);
-                showToast("Workstation baru berhasil ditambahkan!");
-            }
-
-            localStorage.setItem('adaro_occupancy_data_v2', JSON.stringify(occupancyData));
-            filterData();
-            closeModal();
-        }
-
-        function deleteItem(id) {
-            if (confirm("Apakah Anda yakin ingin menghapus data ini?")) {
-                occupancyData = occupancyData.filter(i => i.id !== id);
-                localStorage.setItem('adaro_occupancy_data_v2', JSON.stringify(occupancyData));
-                filterData();
-                showToast("Data berhasil dihapus!", "error");
             }
         }
 
-        function confirmDeleteAll() {
+        window.confirmDeleteAll = function() {
             document.getElementById('confirmModal').classList.remove('hidden');
         }
 
-        function closeConfirmModal() {
+        window.closeConfirmModal = function() {
             document.getElementById('confirmModal').classList.add('hidden');
         }
 
-        function executeDeleteAll() {
-            occupancyData = [];
-            localStorage.setItem('adaro_occupancy_data_v2', JSON.stringify(occupancyData));
-            filterData();
-            closeConfirmModal();
-            showToast("Semua data berhasil dihapus!", "error");
+        window.executeDeleteAll = async function() {
+            const user = auth.currentUser;
+            if (!user) return;
+
+            try {
+                for (const item of occupancyData) {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'workstations', item.id));
+                }
+                closeConfirmModal();
+                showToast("Semua data berhasil dibersihkan dari Cloud!", "success");
+            } catch (error) {
+                console.error("Error deleting all: ", error);
+                showToast("Gagal menghapus semua data.", "error");
+            }
         }
 
-        function exportToCSV() {
+        window.exportToCSV = function() {
             let csvContent = "No,Lokasi Lantai,Workstation Type,Identify,Status,Occupant Name,Company / Division,Remarks\n";
             occupancyData.forEach(item => {
                 csvContent += `"${item.no}","${item.floor || 'Lantai 11'}","${item.workstation}","${item.identify}","${item.status}","${item.name}","${item.company}","${item.remarks}"\n`;
@@ -512,14 +568,14 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.setAttribute('href', url);
-            a.setAttribute('download', 'adaro_occupancy_by_floor.csv');
+            a.setAttribute('download', 'adaro_occupancy_cloud.csv');
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
             showToast("Berhasil mengekspor data ke file CSV!");
         }
 
-        function showToast(message, type = "success") {
+        window.showToast = function(message, type = "success") {
             const toast = document.getElementById('toast');
             const msgEl = document.getElementById('toastMessage');
             msgEl.innerText = message;
@@ -529,6 +585,44 @@
                 toast.classList.add('translate-y-20', 'opacity-0');
             }, 3000);
         }
+
+        // Initialize Firebase Authentication and Data Sync
+        async function initApp() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'workstations');
+                        
+                        onSnapshot(colRef, async (snapshot) => {
+                            if (snapshot.empty) {
+                                // Seed default data if cloud collection is empty
+                                for (const item of defaultData) {
+                                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'workstations', item.id), item);
+                                }
+                            } else {
+                                occupancyData = [];
+                                snapshot.forEach((docSnap) => {
+                                    occupancyData.push({ id: docSnap.id, ...docSnap.data() });
+                                });
+                                filterData();
+                            }
+                        }, (error) => {
+                            console.error("Firestore snapshot error:", error);
+                        });
+                    }
+                });
+            } catch (e) {
+                console.error("Auth/Init error:", e);
+            }
+        }
+
+        initApp();
     </script>
 </body>
 </html>
