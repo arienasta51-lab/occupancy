@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Occupancy Tracking - Adaro Menara Karya</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        adaroGreen: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <header class="bg-slate-900 border-b border-slate-800 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="bg-adaroGreen-600 p-2.5 rounded-xl shadow-lg flex items-center justify-center">
+                    <i class="fa-solid fa-building-user text-white text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">Occupancy Tracking</h1>
+                    <p class="text-xs text-slate-400">Adaro Menara Karya - Space Management System</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <button onclick="openAddModal()" class="bg-adaroGreen-600 hover:bg-adaroGreen-500 text-white px-4 py-2 rounded-lg text-sm font-medium shadow transition flex items-center space-x-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Tambah Workstation</span>
+                </button>
+                <button onclick="confirmDeleteAll()" class="bg-rose-600 hover:bg-rose-500 text-white px-3 py-2 rounded-lg text-sm font-medium shadow transition flex items-center space-x-2" title="Hapus Semua Data">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span class="hidden sm:inline">Delete All</span>
+                </button>
+                <button onclick="exportToCSV()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-2">
+                    <i class="fa-solid fa-download"></i>
+                    <span class="hidden sm:inline">Ekspor CSV</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full">
+        
+        <!-- Floor Selector Tabs -->
+        <div class="flex items-center space-x-2 overflow-x-auto pb-3 mb-6 no-scrollbar">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-2 flex items-center"><i class="fa-solid fa-layer-group mr-1.5"></i> Lantai:</span>
+            <button onclick="switchFloor('Semua')" id="tab-Semua" class="floor-tab px-4 py-2 rounded-xl text-xs font-semibold transition bg-adaroGreen-600 text-white shadow-sm whitespace-nowrap">Semua Lantai</button>
+            <button onclick="switchFloor('Lantai 11')" id="tab-Lantai 11" class="floor-tab px-4 py-2 rounded-xl text-xs font-semibold transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap">Lantai 11</button>
+            <button onclick="switchFloor('Lantai 18')" id="tab-Lantai 18" class="floor-tab px-4 py-2 rounded-xl text-xs font-semibold transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap">Lantai 18</button>
+            <button onclick="switchFloor('Lantai 22')" id="tab-Lantai 22" class="floor-tab px-4 py-2 rounded-xl text-xs font-semibold transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap">Lantai 22</button>
+            <button onclick="switchFloor('Lantai 23')" id="tab-Lantai 23" class="floor-tab px-4 py-2 rounded-xl text-xs font-semibold transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap">Lantai 23</button>
+            <button onclick="switchFloor('Lantai 27')" id="tab-Lantai 27" class="floor-tab px-4 py-2 rounded-xl text-xs font-semibold transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap">Lantai 27</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Workstation</p>
+                    <h3 id="statTotal" class="text-2xl font-bold text-slate-800 mt-1">0</h3>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-desktop"></i>
+                </div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Terisi (Occupied)</p>
+                    <h3 id="statOccupied" class="text-2xl font-bold text-emerald-600 mt-1">0</h3>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-user-check"></i>
+                </div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Kosong (Vacant)</p>
+                    <h3 id="statVacant" class="text-2xl font-bold text-amber-600 mt-1">0</h3>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-user-slash"></i>
+                </div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Tingkat Okupansi</p>
+                    <h3 id="statRate" class="text-2xl font-bold text-slate-800 mt-1">0%</h3>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-chart-pie"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm mb-6 p-4">
+            <div class="flex flex-col md:flex-row gap-4 justify-between items-center">
+                <div class="w-full md:w-80 relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
+                        <i class="fa-solid fa-search"></i>
+                    </span>
+                    <input type="text" id="searchInput" oninput="filterData()" placeholder="Cari nama, workstation, divisi..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-adaroGreen-500 focus:bg-white transition">
+                </div>
+                <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                    <select id="filterFloorSelect" onchange="onFloorDropdownChange()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-adaroGreen-500">
+                        <option value="Semua">Semua Lantai</option>
+                        <option value="Lantai 11">Lantai 11</option>
+                        <option value="Lantai 18">Lantai 18</option>
+                        <option value="Lantai 22">Lantai 22</option>
+                        <option value="Lantai 23">Lantai 23</option>
+                        <option value="Lantai 27">Lantai 27</option>
+                    </select>
+                    <select id="filterStatus" onchange="filterData()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-adaroGreen-500">
+                        <option value="">Semua Status</option>
+                        <option value="Occupied">Occupied</option>
+                        <option value="Vacant">Vacant</option>
+                    </select>
+                    <select id="filterIdentify" onchange="filterData()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-adaroGreen-500">
+                        <option value="">Semua Tipe Identifikasi</option>
+                        <option value="Cubicle">Cubicle</option>
+                        <option value="Closed room">Closed room</option>
+                        <option value="Workstation">Workstation</option>
+                    </select>
+                    <button onclick="resetFilters()" class="text-sm text-slate-500 hover:text-slate-800 px-2 py-1 transition">
+                        <i class="fa-solid fa-rotate-right mr-1"></i> Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-emerald-700 text-white text-xs uppercase tracking-wider font-semibold">
+                            <th class="py-3 px-4 w-16 text-center">No</th>
+                            <th class="py-3 px-4">Lokasi Lantai</th>
+                            <th class="py-3 px-4">Workstation Type</th>
+                            <th class="py-3 px-4">Identify</th>
+                            <th class="py-3 px-4">Status</th>
+                            <th class="py-3 px-4">Occupant Name</th>
+                            <th class="py-3 px-4">Company / Division</th>
+                            <th class="py-3 px-4">Remarks</th>
+                            <th class="py-3 px-4 text-center w-24">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-slate-100 text-sm">
+                        <!-- Data will be injected dynamically via JS -->
+                    </tbody>
+                </table>
+            </div>
+            <!-- Empty state -->
+            <div id="emptyState" class="hidden py-16 text-center">
+                <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
+                    <i class="fa-solid fa-folder-open"></i>
+                </div>
+                <p class="text-slate-500 font-medium">Tidak ada data workstation yang ditemukan.</p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-4 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-400">
+            &copy; 2026 Adaro Menara Karya. Occupancy Tracking System. All rights reserved.
+        </div>
+    </footer>
+
+    <div id="itemModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden transform transition-all">
+            <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
+                <h3 id="modalTitle" class="font-semibold text-lg">Tambah Workstation Baru</h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form id="occupantForm" onsubmit="saveItem(event)" class="p-6 space-y-4">
+                <input type="hidden" id="itemId">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">No Urut</label>
+                        <input type="number" id="inputNo" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-adaroGreen-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Lokasi Lantai</label>
+                        <select id="inputFloor" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-adaroGreen-500 focus:outline-none">
+                            <option value="Lantai 11">Lantai 11</option>
+                            <option value="Lantai 18">Lantai 18</option>
+                            <option value="Lantai 22">Lantai 22</option>
+                            <option value="Lantai 23">Lantai 23</option>
+                            <option value="Lantai 27">Lantai 27</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Workstation Type</label>
+                        <input type="text" id="inputWorkstation" placeholder="Contoh: CR1" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-adaroGreen-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Identify</label>
+                        <select id="inputIdentify" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-adaroGreen-500 focus:outline-none">
+                            <option value="Cubicle">Cubicle</option>
+                            <option value="Closed room">Closed room</option>
+                            <option value="Workstation">Workstation</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Status</label>
+                        <select id="inputStatus" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-adaroGreen-500 focus:outline-none">
+                            <option value="Occupied">Occupied</option>
+                            <option value="Vacant">Vacant</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Company / Division</label>
+                        <input type="text" id="inputCompany" placeholder="Contoh: HRD" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-adaroGreen-500 focus:outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Occupant Name</label>
+                    <input type="text" id="inputName" placeholder="Nama karyawan (kosongkan jika vacant)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-adaroGreen-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Remarks</label>
+                    <textarea id="inputRemarks" rows="2" placeholder="Catatan tambahan (opsional)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-adaroGreen-500 focus:outline-none"></textarea>
+                </div>
+                <div class="flex justify-end space-x-3 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-xl transition">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-adaroGreen-600 hover:bg-adaroGreen-500 text-white text-sm font-medium rounded-xl transition shadow">Simpan Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirm Delete All Modal -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full overflow-hidden text-center p-6">
+            <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4 text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="font-bold text-slate-800 text-lg mb-2">Hapus Semua Data?</h3>
+            <p class="text-xs text-slate-500 mb-6">Tindakan ini akan menghapus seluruh data workstation dari semua lantai secara permanen.</p>
+            <div class="flex space-x-3">
+                <button onclick="closeConfirmModal()" class="flex-1 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-xl transition">Batal</button>
+                <button onclick="executeDeleteAll()" class="flex-1 px-4 py-2.5 bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium rounded-xl transition shadow">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center space-x-3">
+        <div id="toastIcon" class="text-emerald-400">
+            <i class="fa-solid fa-circle-check"></i>
+        </div>
+        <span id="toastMessage" class="text-sm font-medium">Berhasil menyimpan data!</span>
+    </div>
+
+    <script>
+        // Default initial data assigned to various floors
+        const defaultData = [
+            { id: 1, no: 1, floor: "Lantai 11", workstation: "CR1", identify: "Cubicle", status: "Occupied", name: "Ahmad Fauzi", company: "HRD", remarks: "" },
+            { id: 2, no: 2, floor: "Lantai 11", workstation: "CR2", identify: "Closed room", status: "Occupied", name: "Siti Rahma", company: "HRD", remarks: "" },
+            { id: 3, no: 3, floor: "Lantai 18", workstation: "CR3", identify: "Closed room", status: "Occupied", name: "Budi Santoso", company: "Finance", remarks: "" },
+            { id: 4, no: 4, floor: "Lantai 18", workstation: "CR4", identify: "Closed room", status: "Occupied", name: "Dewi Lestari", company: "Finance", remarks: "" },
+            { id: 5, no: 5, floor: "Lantai 22", workstation: "CR5", identify: "Closed room", status: "Occupied", name: "Rian Hidayat", company: "Engineering", remarks: "" },
+            { id: 6, no: 6, floor: "Lantai 22", workstation: "CR6", identify: "Closed room", status: "Occupied", name: "Fitri Handayani", company: "Engineering", remarks: "" },
+            { id: 7, no: 7, floor: "Lantai 23", workstation: "CR7", identify: "Closed room", status: "Occupied", name: "Eko Prasetyo", company: "Operation", remarks: "" },
+            { id: 8, no: 8, floor: "Lantai 23", workstation: "CR8", identify: "Closed room", status: "Occupied", name: "Maya Puspita", company: "Operation", remarks: "" },
+            { id: 9, no: 9, floor: "Lantai 27", workstation: "CR9", identify: "Cubicle", status: "Occupied", name: "Hendra Wijaya", company: "Corporate", remarks: "" },
+            { id: 10, no: 10, floor: "Lantai 27", workstation: "CR10", identify: "Closed room", status: "Vacant", name: "", company: "Corporate", remarks: "Tersedia untuk ekspansi" }
+        ];
+
+        let occupancyData = JSON.parse(localStorage.getItem('adaro_occupancy_data_v2')) || defaultData;
+        let currentSelectedFloor = 'Semua';
+
+        window.onload = function() {
+            filterData();
+        };
+
+        function switchFloor(floor) {
+            currentSelectedFloor = floor;
+            
+            // Update active tab styles
+            document.querySelectorAll('.floor-tab').forEach(btn => {
+                btn.className = "floor-tab px-4 py-2 rounded-xl text-xs font-semibold transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap";
+            });
+            const activeBtn = document.getElementById(`tab-${floor}`);
+            if(activeBtn) {
+                activeBtn.className = "floor-tab px-4 py-2 rounded-xl text-xs font-semibold transition bg-adaroGreen-600 text-white shadow-sm whitespace-nowrap";
+            }
+
+            // Sync dropdown filter
+            document.getElementById('filterFloorSelect').value = floor;
+            filterData();
+        }
+
+        function onFloorDropdownChange() {
+            const val = document.getElementById('filterFloorSelect').value;
+            switchFloor(val);
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('tableBody');
+            const emptyState = document.getElementById('emptyState');
+            tbody.innerHTML = '';
+
+            if (data.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            data.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.className = index % 2 === 0 ? 'bg-white hover:bg-slate-50 transition' : 'bg-slate-50/50 hover:bg-slate-50 transition';
+                
+                const statusBadge = item.status === 'Occupied' 
+                    ? '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800"><span class="w-1.5 h-1.5 mr-1.5 bg-emerald-500 rounded-full"></span>Occupied</span>'
+                    : '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800"><span class="w-1.5 h-1.5 mr-1.5 bg-amber-500 rounded-full"></span>Vacant</span>';
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-center font-medium text-slate-500">${item.no}</td>
+                    <td class="py-3 px-4 font-medium text-slate-800">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                            <i class="fa-solid fa-building mr-1.5 text-slate-400"></i>${item.floor || 'Lantai 11'}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 font-semibold text-slate-700">${item.workstation || '<span class="text-slate-300 italic">N/A</span>'}</td>
+                    <td class="py-3 px-4 text-slate-600">${item.identify}</td>
+                    <td class="py-3 px-4">${statusBadge}</td>
+                    <td class="py-3 px-4 text-slate-800 font-medium">${item.name ? item.name : '<span class="text-slate-400 italic">Belum diisi</span>'}</td>
+                    <td class="py-3 px-4 text-slate-600">${item.company}</td>
+                    <td class="py-3 px-4 text-slate-500 text-xs">${item.remarks || '-'}</td>
+                    <td class="py-3 px-4 text-center">
+                        <div class="flex items-center justify-center space-x-2">
+                            <button onclick="openEditModal(${item.id})" class="p-1.5 text-slate-400 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 rounded-lg transition" title="Edit">
+                                <i class="fa-solid fa-pen-to-square text-xs"></i>
+                            </button>
+                            <button onclick="deleteItem(${item.id})" class="p-1.5 text-slate-400 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 rounded-lg transition" title="Hapus">
+                                <i class="fa-solid fa-trash text-xs"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function updateSummary(data) {
+            const total = data.length;
+            const occupied = data.filter(i => i.status === 'Occupied').length;
+            const vacant = total - occupied;
+            const rate = total > 0 ? Math.round((occupied / total) * 100) : 0;
+
+            document.getElementById('statTotal').innerText = total;
+            document.getElementById('statOccupied').innerText = occupied;
+            document.getElementById('statVacant').innerText = vacant;
+            document.getElementById('statRate').innerText = rate + '%';
+        }
+
+        function filterData() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('filterStatus').value;
+            const identifyFilter = document.getElementById('filterIdentify').value;
+
+            const filtered = occupancyData.filter(item => {
+                const matchFloor = currentSelectedFloor === 'Semua' || item.floor === currentSelectedFloor;
+                const matchQuery = (item.workstation && item.workstation.toLowerCase().includes(query)) ||
+                                   (item.name && item.name.toLowerCase().includes(query)) ||
+                                   (item.company && item.company.toLowerCase().includes(query)) ||
+                                   (item.remarks && item.remarks.toLowerCase().includes(query));
+                
+                const matchStatus = statusFilter === "" || item.status === statusFilter;
+                const matchIdentify = identifyFilter === "" || item.identify === identifyFilter;
+
+                return matchFloor && matchQuery && matchStatus && matchIdentify;
+            });
+
+            renderTable(filtered);
+            updateSummary(filtered);
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('filterStatus').value = '';
+            document.getElementById('filterIdentify').value = '';
+            switchFloor('Semua');
+        }
+
+        function openAddModal() {
+            document.getElementById('modalTitle').innerText = "Tambah Workstation Baru";
+            document.getElementById('itemId').value = "";
+            document.getElementById('inputNo').value = occupancyData.length > 0 ? Math.max(...occupancyData.map(i => i.no)) + 1 : 1;
+            document.getElementById('inputFloor').value = currentSelectedFloor !== 'Semua' ? currentSelectedFloor : 'Lantai 11';
+            document.getElementById('inputWorkstation').value = "";
+            document.getElementById('inputIdentify').value = "Cubicle";
+            document.getElementById('inputStatus').value = "Occupied";
+            document.getElementById('inputName').value = "";
+            document.getElementById('inputCompany').value = "HRD";
+            document.getElementById('inputRemarks').value = "";
+            
+            document.getElementById('itemModal').classList.remove('hidden');
+        }
+
+        function openEditModal(id) {
+            const item = occupancyData.find(i => i.id === id);
+            if (!item) return;
+
+            document.getElementById('modalTitle').innerText = "Edit Data Workstation";
+            document.getElementById('itemId').value = item.id;
+            document.getElementById('inputNo').value = item.no;
+            document.getElementById('inputFloor').value = item.floor || 'Lantai 11';
+            document.getElementById('inputWorkstation').value = item.workstation;
+            document.getElementById('inputIdentify').value = item.identify;
+            document.getElementById('inputStatus').value = item.status;
+            document.getElementById('inputName').value = item.name;
+            document.getElementById('inputCompany').value = item.company;
+            document.getElementById('inputRemarks').value = item.remarks;
+
+            document.getElementById('itemModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('itemModal').classList.add('hidden');
+        }
+
+        function saveItem(event) {
+            event.preventDefault();
+            const id = document.getElementById('itemId').value;
+            const newItem = {
+                id: id ? parseInt(id) : Date.now(),
+                no: parseInt(document.getElementById('inputNo').value),
+                floor: document.getElementById('inputFloor').value,
+                workstation: document.getElementById('inputWorkstation').value,
+                identify: document.getElementById('inputIdentify').value,
+                status: document.getElementById('inputStatus').value,
+                name: document.getElementById('inputName').value,
+                company: document.getElementById('inputCompany').value,
+                remarks: document.getElementById('inputRemarks').value
+            };
+
+            if (id) {
+                const index = occupancyData.findIndex(i => i.id === parseInt(id));
+                if (index !== -1) {
+                    occupancyData[index] = newItem;
+                }
+                showToast("Data workstation berhasil diperbarui!");
+            } else {
+                occupancyData.push(newItem);
+                showToast("Workstation baru berhasil ditambahkan!");
+            }
+
+            localStorage.setItem('adaro_occupancy_data_v2', JSON.stringify(occupancyData));
+            filterData();
+            closeModal();
+        }
+
+        function deleteItem(id) {
+            if (confirm("Apakah Anda yakin ingin menghapus data ini?")) {
+                occupancyData = occupancyData.filter(i => i.id !== id);
+                localStorage.setItem('adaro_occupancy_data_v2', JSON.stringify(occupancyData));
+                filterData();
+                showToast("Data berhasil dihapus!", "error");
+            }
+        }
+
+        function confirmDeleteAll() {
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+        }
+
+        function executeDeleteAll() {
+            occupancyData = [];
+            localStorage.setItem('adaro_occupancy_data_v2', JSON.stringify(occupancyData));
+            filterData();
+            closeConfirmModal();
+            showToast("Semua data berhasil dihapus!", "error");
+        }
+
+        function exportToCSV() {
+            let csvContent = "No,Lokasi Lantai,Workstation Type,Identify,Status,Occupant Name,Company / Division,Remarks\n";
+            occupancyData.forEach(item => {
+                csvContent += `"${item.no}","${item.floor || 'Lantai 11'}","${item.workstation}","${item.identify}","${item.status}","${item.name}","${item.company}","${item.remarks}"\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('href', url);
+            a.setAttribute('download', 'adaro_occupancy_by_floor.csv');
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast("Berhasil mengekspor data ke file CSV!");
+        }
+
+        function showToast(message, type = "success") {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toastMessage');
+            msgEl.innerText = message;
+            
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
